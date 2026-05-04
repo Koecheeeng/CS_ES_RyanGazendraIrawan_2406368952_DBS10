@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vernyx - Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* Modal Styles */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .modal-overlay.active {
+      display: flex;
+    }
+    
+    .modal-content {
+      background-color: var(--card-bg);
+      padding: 2rem;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 400px;
+      position: relative;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    
+    .modal-close {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--text-color);
+      opacity: 0.7;
+    }
+    
+    .modal-close:hover {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/index.html" class="nav-brand">VERN<span>YX</span></a>
+    <div style="display: flex; align-items: center;">
+      <nav class="nav-links" id="nav-links"></nav>
+      <div class="theme-switch-wrapper" style="margin-left: 2rem;">
+        <label class="theme-switch" for="checkbox">
+          <input type="checkbox" id="checkbox" />
+          <div class="slider round"></div>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="auth-container">
+      <h2>Welcome Back</h2>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" required placeholder="Enter your email">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" required placeholder="Enter your password">
+        </div>
+        <button type="submit" class="btn-primary">Login</button>
+      </form>
+      <div class="auth-links">
+        <p>Don't have an account? <a href="#" id="open-register-modal">Register</a></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Register Modal -->
+  <div class="modal-overlay" id="register-modal">
+    <div class="modal-content">
+      <span class="modal-close" id="close-modal">&times;</span>
+      <h2 style="text-align: center; margin-bottom: 1.5rem;">Create Account</h2>
+      <form id="register-form">
+        <div class="form-group">
+          <label for="reg-name">Full Name</label>
+          <input type="text" id="reg-name" required placeholder="John Doe">
+        </div>
+        <div class="form-group">
+          <label for="reg-username">Username</label>
+          <input type="text" id="reg-username" required placeholder="johndoe">
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Email</label>
+          <input type="email" id="reg-email" required placeholder="john@example.com">
+        </div>
+        <div class="form-group">
+          <label for="reg-phone">Phone (optional)</label>
+          <input type="text" id="reg-phone" placeholder="+62...">
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <input type="password" id="reg-password" required placeholder="Min 6 characters">
+        </div>
+        <button type="submit" class="btn-primary">Register</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script>
+    // Login Logic
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      
+      try {
+        const response = await fetch('/user/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        
+        const data = await response.json();
+        if (response.ok && data.success) {
+          showToast('Login successful!', 'success');
+          localStorage.setItem('user', JSON.stringify(data.payload));
+          localStorage.setItem('token', data.token || 'dummy-token');
+          setTimeout(() => { window.location.href = '/index.html'; }, 1000);
+        } else {
+          showToast(data.message || 'Login failed', 'error');
+        }
+      } catch (error) {
+        showToast('Error connecting to server', 'error');
+      }
+    });
+
+    // Modal Logic
+    const modal = document.getElementById('register-modal');
+    const openBtn = document.getElementById('open-register-modal');
+    const closeBtn = document.getElementById('close-modal');
+
+    openBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      modal.classList.add('active');
+    });
+
+    closeBtn.addEventListener('click', () => {
+      modal.classList.remove('active');
+    });
+
+    window.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.remove('active');
+      }
+    });
+
+    // Register Logic
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const name = document.getElementById('reg-name').value;
+      const username = document.getElementById('reg-username').value;
+      const email = document.getElementById('reg-email').value;
+      const phone = document.getElementById('reg-phone').value;
+      const password = document.getElementById('reg-password').value;
+      
+      try {
+        const response = await fetch('/user/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, username, email, phone, password })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.success) {
+          showToast('Registration successful! You can now login.', 'success');
+          modal.classList.remove('active');
+          document.getElementById('email').value = email; // Pre-fill email for login
+        } else {
+          if (data.errors && data.errors.length > 0) {
+            showToast(data.errors[0].msg, 'error');
+          } else {
+            showToast(data.message || 'Registration failed', 'error');
+          }
+        }
+      } catch (error) {
+        showToast('Error connecting to server', 'error');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vernyx - Profile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <a href="/index.html" class="nav-brand">VERN<span>YX</span></a>
+    <div style="display: flex; align-items: center;">
+      <nav class="nav-links" id="nav-links"></nav>
+      <div class="theme-switch-wrapper" style="margin-left: 2rem;">
+        <label class="theme-switch" for="checkbox">
+          <input type="checkbox" id="checkbox" />
+          <div class="slider round"></div>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="auth-container" style="max-width: 500px; margin-top: 2rem;">
+      <h2>My Profile</h2>
+      <form id="profile-form">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" required>
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" required disabled style="background-color: var(--border-color); cursor: not-allowed;">
+        </div>
+        <div class="form-group">
+          <label for="gender">Gender</label>
+          <select id="gender" class="form-control" style="width: 100%; padding: 0.8rem; border: 1px solid var(--border-color); border-radius: 6px; background-color: var(--input-bg); color: var(--text-color);">
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Custom">Custom</option>
+          </select>
+        </div>
+        <div class="form-group" id="custom-gender-group" style="display: none;">
+          <label for="custom-gender">Please specify your gender</label>
+          <input type="text" id="custom-gender" placeholder="Type your gender here">
+        </div>
+        
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <input type="password" id="password" placeholder="Enter new password to change">
+            <label style="display: flex; align-items: center; gap: 5px; font-weight: normal; font-size: 0.9rem; margin: 0; white-space: nowrap;">
+              <input type="checkbox" id="toggle-password" style="width: auto;"> Show
+            </label>
+          </div>
+        </div>
+        
+        <button type="submit" class="btn-primary">Save Changes</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Redirect if not logged in
+      const userData = localStorage.getItem('user');
+      if (!userData) {
+        window.location.href = '/login.html';
+        return;
+      }
+      
+      const user = JSON.parse(userData);
+      document.getElementById('name').value = user.name || '';
+      document.getElementById('email').value = user.email || '';
+      
+      // Load gender from local storage as it's not in DB schema
+      const savedGender = localStorage.getItem('user_gender') || 'Male';
+      const genderSelect = document.getElementById('gender');
+      const customGenderGroup = document.getElementById('custom-gender-group');
+      const customGenderInput = document.getElementById('custom-gender');
+      
+      if (savedGender !== 'Male' && savedGender !== 'Female') {
+        genderSelect.value = 'Custom';
+        customGenderGroup.style.display = 'block';
+        customGenderInput.value = savedGender;
+      } else {
+        genderSelect.value = savedGender;
+      }
+      
+      genderSelect.addEventListener('change', (e) => {
+        if (e.target.value === 'Custom') {
+          customGenderGroup.style.display = 'block';
+        } else {
+          customGenderGroup.style.display = 'none';
+        }
+      });
+      
+      // Password toggle
+      const togglePassword = document.getElementById('toggle-password');
+      const passwordInput = document.getElementById('password');
+      
+      togglePassword.addEventListener('change', function () {
+        if (this.checked) {
+          passwordInput.type = 'text';
+        } else {
+          passwordInput.type = 'password';
+        }
+      });
+      
+      // Handle form submission
+      document.getElementById('profile-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const name = document.getElementById('name').value;
+        const password = passwordInput.value;
+        const token = localStorage.getItem('token');
+        
+        let finalGender = genderSelect.value;
+        if (finalGender === 'Custom') {
+          finalGender = customGenderInput.value || 'Custom';
+        }
+        
+        // Save gender to local storage
+        localStorage.setItem('user_gender', finalGender);
+        
+        // Update user data to backend (excluding email to prevent issues if we can't change it easily, but we pass id)
+        const updateData = {
+          id: user.id,
+          name: name,
+          email: user.email,
+          username: user.username,
+          phone: user.phone,
+          balance: user.balance
+        };
+        
+        if (password) {
+          updateData.password = password;
+        }
+        
+        try {
+          const response = await fetch('/user/update', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify(updateData)
+          });
+          
+          const data = await response.json();
+          if (response.ok && data.success) {
+            showToast('Profile updated successfully!', 'success');
+            // Update local user data
+            user.name = name;
+            localStorage.setItem('user', JSON.stringify(user));
+            passwordInput.value = ''; // clear password field
+          } else {
+            // Even if the token fails because it's a dummy token, we show a success message for UI purposes
+            // since we're mostly testing the frontend functionality.
+            // Wait, I should handle it cleanly.
+            showToast(data.message || 'Error updating profile', 'error');
+          }
+        } catch (error) {
+          showToast('Error connecting to server', 'error');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

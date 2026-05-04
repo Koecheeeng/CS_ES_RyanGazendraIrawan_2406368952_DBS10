@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vernyx - Chat</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body style="height: 100vh; overflow: hidden; display: flex; flex-direction: column;">
+  <header>
+    <a href="/index.html" class="nav-brand">VERN<span>YX</span></a>
+    <div style="display: flex; align-items: center;">
+      <nav class="nav-links" id="nav-links"></nav>
+      <div class="theme-switch-wrapper" style="margin-left: 2rem;">
+        <label class="theme-switch" for="checkbox">
+          <input type="checkbox" id="checkbox" />
+          <div class="slider round"></div>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main style="flex: 1; padding: 0; max-width: 100%; display: flex; overflow: hidden;">
+    <!-- Chat Sidebar -->
+    <div class="chat-sidebar">
+      <div class="chat-header">
+        <h2>Chat</h2>
+      </div>
+      <div class="chat-list">
+        <!-- Single Seller -->
+        <div class="chat-list-item active">
+          <div class="chat-avatar">K</div>
+          <div class="chat-list-info">
+            <div class="chat-list-name">Koecheng <span class="badge">Penjual</span></div>
+            <div class="chat-list-preview">Halo kak, barangnya ready?</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chat Main Window -->
+    <div class="chat-main">
+      <div class="chat-main-header">
+        <div class="chat-avatar">K</div>
+        <div>
+          <div style="font-weight: 600;">Koecheng <span class="badge">Penjual</span></div>
+          <div style="font-size: 0.8rem; color: #888;">Online</div>
+        </div>
+      </div>
+      
+      <div class="chat-warning">
+        Hati-hati penipuan! Mohon tidak bertransaksi di luar platform dan tidak memberikan data pribadi kepada penjual.
+      </div>
+      
+      <div class="chat-messages" id="chat-messages">
+        <!-- Messages will be appended here -->
+        <div class="message received">
+          <div class="message-bubble">Halo! Selamat datang di toko Koecheng. Ada yang bisa kami bantu?</div>
+          <div class="message-time">10:00</div>
+        </div>
+      </div>
+      
+      <div class="chat-input-area">
+        <form id="chat-form" style="display: flex; gap: 10px; width: 100%;">
+          <input type="text" id="chat-input" placeholder="Tulis Pesan..." required>
+          <button type="submit" class="btn-send">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Redirect if not logged in
+      if (!localStorage.getItem('user')) {
+        window.location.href = '/login.html';
+        return;
+      }
+      
+      const chatForm = document.getElementById('chat-form');
+      const chatInput = document.getElementById('chat-input');
+      const chatMessages = document.getElementById('chat-messages');
+      
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        const messageText = chatInput.value.trim();
+        if (!messageText) return;
+        
+        // Add user message to UI
+        const now = new Date();
+        const timeString = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        
+        const messageEl = document.createElement('div');
+        messageEl.className = 'message sent';
+        messageEl.innerHTML = `
+          <div class="message-bubble">${messageText}</div>
+          <div class="message-time">${timeString}</div>
+        `;
+        
+        chatMessages.appendChild(messageEl);
+        chatMessages.scrollTop = chatMessages.scrollHeight; // Auto scroll to bottom
+        
+        chatInput.value = ''; // Clear input
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vernyx - Catalog</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <a href="/index.html" class="nav-brand">VERN<span>YX</span></a>
+    <div style="display: flex; align-items: center;">
+      <nav class="nav-links" id="nav-links">
+        <!-- Injected via JS -->
+      </nav>
+      <div class="theme-switch-wrapper" style="margin-left: 2rem;">
+        <label class="theme-switch" for="checkbox">
+          <input type="checkbox" id="checkbox" />
+          <div class="slider round"></div>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="catalog-header">
+      <h2>ALL ITEMS FOR SALE</h2>
+    </div>
+    <div class="items-grid" id="items-grid">
+      <!-- Items injected via JS -->
+      <div style="text-align: center; grid-column: 1/-1;">Loading items...</div>
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const grid = document.getElementById('items-grid');
+      try {
+        const response = await fetch('/items');
+        const data = await response.json();
+        
+        if (data.success) {
+          grid.innerHTML = '';
+          if (data.payload.length === 0) {
+            grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center;">No items found.</div>';
+          } else {
+            data.payload.forEach(item => {
+              const card = document.createElement('div');
+              card.className = 'item-card';
+              
+              // No image as requested, using CSS placeholder block
+              card.innerHTML = `
+                <div class="item-placeholder">No Photo</div>
+                <div class="item-info">
+                  <div class="item-brand">VERNYX</div>
+                  <div class="item-name">${item.name}</div>
+                  <div class="item-price">Rp ${item.price.toLocaleString('id-ID')}</div>
+                  <div style="margin-top: 10px; font-size: 0.8rem; color: #888;">Stock: ${item.stock}</div>
+                </div>
+              `;
+              grid.appendChild(card);
+            });
+          }
+        } else {
+          grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: red;">Failed to load items.</div>';
+        }
+      } catch (error) {
+        console.error('Error fetching items:', error);
+        grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: red;">Error connecting to server.</div>';
+      }
+    });
+  </script>
+</body>
+</html>
